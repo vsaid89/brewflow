@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrewFlow — Temukan Ritme Seduhanmu (Kalkulator & Timer 4:6)</title>
+    <!-- Memuat Tailwind CSS untuk tata letak responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Fonts: Inter & JetBrains Mono untuk angka timbangan/timer yang presisi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons untuk ikon minimalis berkualitas tinggi -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F7F2E9',
+                            200: '#EFE5D5',
+                            300: '#E2D1B8',
+                        },
+                        espresso: {
+                            800: '#2C1E1A',
+                            900: '#1D120F',
+                        },
+                        maroon: {
+                            700: '#800020',
+                            800: '#660019',
+                            900: '#4A0012',
+                        },
+                        gold: {
+                            400: '#E5B869',
+                            500: '#D49E42',
+                            600: '#B58129',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus & transisi */
+        body {
+            background-color: #F7F2E9;
+            color: #1D120F;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Animasi pulse halus untuk fase aktif pada timer */
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(128, 0, 32, 0.25); }
+            50% { box-shadow: 0 0 0 8px rgba(128, 0, 32, 0); }
+        }
+        .active-phase-card {
+            animation: softPulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-maroon-700 selection:text-white">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-espresso-900 text-cream-50 sticky top-0 z-30 shadow-md border-b border-espresso-800">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Ikon & Logo BrewFlow (V60 dripper, aliran teal, & tetesan) -->
+                <div class="w-11 h-11 rounded-xl bg-cream-100 flex items-center justify-center shadow-inner shrink-0 border border-cream-300 overflow-hidden" title="BrewFlow — Temukan Ritme Seduhanmu">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-9 h-9">
+                        <path d="M54 10 C47 24, 49 36, 47 47" fill="none" stroke="#0F766E" stroke-width="6.5" stroke-linecap="round"/>
+                        <path d="M20 34 L80 34 L62 68 L38 68 Z" fill="#2C1E1A"/>
+                        <line x1="37" y1="40" x2="33" y2="60" stroke="#F7F2E9" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="50" y1="40" x2="50" y2="60" stroke="#F7F2E9" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="63" y1="40" x2="67" y2="60" stroke="#F7F2E9" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M78 38 C91 38, 91 56, 72 56" fill="none" stroke="#2C1E1A" stroke-width="5.5" stroke-linecap="round"/>
+                        <ellipse cx="50" cy="70" rx="18" ry="4.5" fill="#2C1E1A"/>
+                        <path d="M50 77 C46 83, 46 87, 50 90 C54 87, 54 83, 50 77 Z" fill="#0F766E"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-xl tracking-tight leading-tight text-cream-50">BrewFlow</h1>
+                    <p id="headerSubtitle" class="text-xs text-gold-400 font-medium">Temukan Ritme Seduhanmu.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="testSoundBtn" onclick="testAudioAlert()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-espresso-800 hover:bg-maroon-800 text-cream-200 text-xs font-semibold transition border border-espresso-800 cursor-pointer" title="Tes Suara Peringatan Tuangan">
+                    <i data-lucide="bell-ring" class="w-4 h-4 text-gold-400"></i>
+                    <span class="hidden md:inline">Tes Suara</span>
+                </button>
+                <button id="soundToggleBtn" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-espresso-800 hover:bg-maroon-800 text-cream-100 text-xs font-semibold transition border border-espresso-800 cursor-pointer" title="Aktifkan/Matikan Suara Peringatan Tuangan">
+                    <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4 text-gold-400"></i>
+                    <span id="soundLabel" class="hidden sm:inline">Suara Aktif</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 space-y-6 flex-grow">
+
+        <!-- BAGIAN 1: BREW TIMER INTERAKTIF (Ditempatkan di atas agar mudah dipantau saat menyeduh) -->
+        <section id="timerSection" class="bg-espresso-900 text-cream-50 rounded-2xl p-5 sm:p-6 shadow-xl border border-espresso-800 transition-all">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                
+                <!-- Kolom Kiri: Waktu & Kontrol -->
+                <div class="flex flex-col sm:flex-row lg:flex-col items-center sm:items-start justify-between gap-4 lg:w-1/3 border-b lg:border-b-0 lg:border-r border-espresso-800 pb-5 lg:pb-0 lg:pr-6">
+                    <div class="text-center sm:text-left">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-400 mb-1">
+                            <span id="timerStatusDot" class="w-2 h-2 rounded-full bg-cream-300"></span>
+                            <span id="timerStatusText">Siap Menyeduh</span>
+                        </span>
+                        <div id="timerDisplay" class="font-mono text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-white">
+                            00:00
+                        </div>
+                    </div>
+
+                    <!-- Tombol Kontrol Timer -->
+                    <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                        <button id="startPauseBtn" onclick="toggleTimer()" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-maroon-700 hover:bg-maroon-800 active:scale-95 text-white font-bold text-sm transition shadow-lg cursor-pointer">
+                            <i id="startPauseIcon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span id="startPauseText">Mulai</span>
+                        </button>
+                        <button onclick="resetTimer()" class="flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-espresso-800 hover:bg-espresso-700 active:scale-95 text-cream-200 font-semibold text-sm transition cursor-pointer" title="Reset Timer">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Panduan Live Fase Aktif (Target Timbangan & Posisi Switch) -->
+                <div class="lg:w-2/3 flex flex-col justify-between bg-espresso-800/80 rounded-xl p-4 sm:p-5 border border-espresso-800">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span id="livePhaseBadge" class="px-3 py-1 rounded-lg bg-gold-500/20 text-gold-400 text-xs font-bold uppercase tracking-wider">
+                            Tuangan 1 — Bloom & Acidity (00:00)
+                        </span>
+                        <span id="liveSwitchBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-extrabold tracking-wide">
+                            <i id="liveSwitchIcon" data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+                            <span id="liveSwitchText">SAKELAR: TERBUKA</span>
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5 my-1">
+                        <div class="bg-espresso-900/90 rounded-xl p-3 sm:p-3.5 border border-espresso-800">
+                            <p class="text-[11px] sm:text-xs text-cream-300 font-medium mb-0.5">Tuangan Fase Ini</p>
+                            <p class="font-mono text-xl sm:text-3xl font-extrabold text-white tabular-nums">
+                                +<span id="livePourAmount">0</span><span class="text-xs sm:text-base font-semibold text-cream-200 ml-0.5 sm:ml-1">g</span>
+                            </p>
+                        </div>
+                        <div class="bg-espresso-900/90 rounded-xl p-3 sm:p-3.5 border border-espresso-800">
+                            <p class="text-[11px] sm:text-xs text-cream-300 font-medium mb-0.5">Target Timbangan</p>
+                            <p class="font-mono text-xl sm:text-3xl font-extrabold text-gold-400 tabular-nums">
+                                <span id="liveTargetWeight">0</span><span class="text-xs sm:text-base font-semibold text-cream-200 ml-0.5 sm:ml-1">g</span>
+                            </p>
+                        </div>
+                        <div class="bg-espresso-900/90 rounded-xl p-3 sm:p-3.5 border border-espresso-800">
+                            <div class="flex items-center justify-between gap-1 mb-0.5">
+                                <p class="text-[11px] sm:text-xs text-cream-300 font-medium truncate">Timbangan Berikutnya</p>
+                                <span id="liveNextTimeBadge" class="font-mono text-[10px] font-bold text-gold-400 shrink-0">00:45</span>
+                            </div>
+                            <p class="font-mono text-xl sm:text-3xl font-extrabold text-sky-300 tabular-nums">
+                                <span id="liveNextWeight">0</span><span id="liveNextWeightUnit" class="text-xs sm:text-base font-semibold text-cream-200 ml-0.5 sm:ml-1">g</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Indikator Hitung Mundur Menjelang Tuangan Berikutnya -->
+                    <div id="nextPourCountdownBar" class="hidden mt-3 px-3.5 py-2 rounded-lg bg-gold-500/20 border border-gold-400/40 flex items-center justify-between text-xs font-bold text-gold-300 animate-pulse">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="bell-ring" class="w-4 h-4 text-gold-400"></i>
+                            <span id="nextPourCountdownLabel">Bersiap untuk fase berikutnya...</span>
+                        </span>
+                        <span id="nextPourCountdownSec" class="font-mono text-sm font-extrabold text-white">3d</span>
+                    </div>
+
+                    <p id="liveInstruction" class="text-xs sm:text-sm text-cream-100 mt-3 leading-relaxed">
+                        Bilas filter kertas, buang air bilasan, lalu masukkan kopi. Tekan <strong>Mulai</strong> saat mulai menuang air pertama.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- GRID UTAMA: PENGATURAN RESEP (KIRI) & HASIL PERHITUNGAN (KANAN) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- BAGIAN 2: INPUT PARAMETER SEDUH (5 Kolom di Desktop) -->
+            <section class="lg:col-span-5 bg-cream-50 rounded-2xl p-5 sm:p-6 shadow-sm border border-cream-200 space-y-5">
+                <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+                    <h2 class="font-bold text-lg text-espresso-900 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-5 h-5 text-maroon-700"></i>
+                        Parameter Seduh
+                    </h2>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream-200 text-espresso-800">4:6 Method</span>
+                </div>
+
+                <!-- 0. Pilihan Alat / Dripper (V60 Switch vs V60 Konvensional) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">Jenis Dripper / Metode</label>
+                    <div class="grid grid-cols-2 gap-2.5 p-1 bg-cream-200/70 rounded-xl">
+                        <button type="button" id="dripperSwitchBtn" onclick="setDripper('switch')" class="flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="toggle-right" class="w-4 h-4"></i>
+                                <span>V60 Switch</span>
+                            </span>
+                            <span class="text-[10px] font-medium opacity-85 mt-0.5">Hybrid Immersion</span>
+                        </button>
+                        <button type="button" id="dripperConvBtn" onclick="setDripper('conventional')" class="flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="filter" class="w-4 h-4"></i>
+                                <span>V60 Konvensional</span>
+                            </span>
+                            <span class="text-[10px] font-medium opacity-75 mt-0.5">Klasik Pour-Over</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Mode Sajian (Panas vs Es) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">Mode Sajian</label>
+                    <div class="grid grid-cols-2 gap-2.5 p-1 bg-cream-200/70 rounded-xl">
+                        <button type="button" id="modeHotBtn" onclick="setMode('hot')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm">
+                            <i data-lucide="flame" class="w-4 h-4"></i>
+                            <span>Panas (Hot)</span>
+                        </button>
+                        <button type="button" id="modeIcedBtn" onclick="setMode('iced')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200">
+                            <i data-lucide="snowflake" class="w-4 h-4"></i>
+                            <span>Dingin / Es</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Berat Kopi (Gram) + Tombol Cepat -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="coffeeInput" class="text-xs font-bold uppercase tracking-wider text-espresso-800">Berat Kopi (gram)</label>
+                        <span class="text-xs font-semibold text-maroon-700">Rekomendasi: 15g – 40g</span>
+                    </div>
+                    
+                    <!-- Tombol Cepat Preset Berat -->
+                    <div class="grid grid-cols-6 gap-1.5 mb-3" id="presetButtons">
+                        <button type="button" onclick="setCoffeeWeight(15)" data-weight="15" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">15g</button>
+                        <button type="button" onclick="setCoffeeWeight(20)" data-weight="20" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">20g</button>
+                        <button type="button" onclick="setCoffeeWeight(25)" data-weight="25" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">25g</button>
+                        <button type="button" onclick="setCoffeeWeight(26)" data-weight="26" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">26g</button>
+                        <button type="button" onclick="setCoffeeWeight(30)" data-weight="30" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">30g</button>
+                        <button type="button" onclick="setCoffeeWeight(40)" data-weight="40" class="preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">40g</button>
+                    </div>
+
+                    <!-- Input Angka & Slider -->
+                    <div class="flex items-center gap-3">
+                        <input type="range" id="coffeeSlider" min="10" max="50" step="1" value="25" oninput="handleCoffeeInput(this.value)" class="w-full accent-maroon-700 cursor-pointer h-2 bg-cream-200 rounded-lg">
+                        <div class="relative w-24 shrink-0">
+                            <input type="number" id="coffeeInput" min="5" max="100" step="0.5" value="25" oninput="handleCoffeeInput(this.value)" class="w-full font-mono font-bold text-base text-right pr-7 pl-2.5 py-2 rounded-xl border border-cream-300 bg-white focus:outline-none focus:border-maroon-700">
+                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-espresso-800/60">g</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2B. Kalkulator Target Hasil Akhir (ml) -->
+                <div class="p-3.5 rounded-xl bg-cream-100/90 border border-cream-300/80 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="targetYieldInput" class="text-xs font-bold uppercase tracking-wider text-espresso-800 flex items-center gap-1.5">
+                            <i data-lucide="cup-soda" class="w-3.5 h-3.5 text-maroon-700"></i>
+                            Target Hasil Akhir (ml)
+                        </label>
+                        <span class="text-[11px] font-semibold text-espresso-800/70">Otomatis hitung gram kopi</span>
+                    </div>
+
+                    <!-- Tombol Cepat Preset Volume Wadah / Tumbler -->
+                    <div class="grid grid-cols-6 gap-1.5" id="yieldPresetButtons">
+                        <button type="button" onclick="setTargetYield(225)" data-yield="225" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer">225ml</button>
+                        <button type="button" onclick="setTargetYield(300)" data-yield="300" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer">300ml</button>
+                        <button type="button" onclick="setTargetYield(375)" data-yield="375" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer">375ml</button>
+                        <button type="button" onclick="setTargetYield(450)" data-yield="450" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer">450ml</button>
+                        <button type="button" onclick="setTargetYield(600)" data-yield="600" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer">600ml</button>
+                        <button type="button" onclick="setTargetYield(750)" data-yield="750" class="yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer">750ml</button>
+                    </div>
+
+                    <!-- Input Manual Target Volume -->
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xs text-espresso-800/80 flex-1 leading-tight">Atau ketik volume tujuan (misal tumbler 600 ml):</span>
+                        <div class="relative w-28 shrink-0">
+                            <input type="number" id="targetYieldInput" min="100" max="1500" step="5" value="375" oninput="handleTargetYieldInput(this.value)" class="w-full font-mono font-bold text-sm text-right pr-8 pl-2.5 py-1.5 rounded-xl border border-cream-300 bg-white focus:outline-none focus:border-maroon-700">
+                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-espresso-800/60">ml</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Rasio Kopi : Air -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-espresso-800">Rasio Kopi : Air</label>
+                        <span id="ratioDisplay" class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-maroon-700/10 text-maroon-700">1 : 15</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="setRatio(14)" data-ratio="14" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">1:14</button>
+                        <button type="button" onclick="setRatio(15)" data-ratio="15" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer">1:15</button>
+                        <button type="button" onclick="setRatio(16)" data-ratio="16" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">1:16</button>
+                        <button type="button" onclick="setRatio(17)" data-ratio="17" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">1:17</button>
+                    </div>
+                </div>
+
+                <!-- 4. Preferensi Rasa (40% Air Pertama) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">
+                        Profil Rasa <span class="font-normal normal-case text-espresso-800/70">(Mengatur 40% air awal)</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setTaste('acidic')" data-taste="acidic" class="taste-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">
+                            <div class="font-bold text-xs text-espresso-900">Lebih Asam</div>
+                            <div class="text-[11px] text-espresso-800/70 mt-0.5">Bright / Fruity</div>
+                        </button>
+                        <button type="button" onclick="setTaste('balanced')" data-taste="balanced" class="taste-btn p-2.5 rounded-xl text-left border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer">
+                            <div class="font-bold text-xs">Seimbang</div>
+                            <div class="text-[11px] opacity-85 mt-0.5">Standar Kasuya</div>
+                        </button>
+                        <button type="button" onclick="setTaste('sweet')" data-taste="sweet" class="taste-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">
+                            <div class="font-bold text-xs text-espresso-900">Lebih Manis</div>
+                            <div class="text-[11px] text-espresso-800/70 mt-0.5">Sweet & Round</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Kekuatan / Body (60% Air Sisa) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">
+                        Kekuatan / Body <span id="strengthSubLabel" class="font-normal normal-case text-espresso-800/70">(60% sisa di Switch)</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setStrength('light')" data-strength="light" class="strength-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">
+                            <div class="font-bold text-xs text-espresso-900">Ringan</div>
+                            <div class="text-[11px] text-espresso-800/70 mt-0.5">1 Tuangan</div>
+                        </button>
+                        <button type="button" onclick="setStrength('standard')" data-strength="standard" class="strength-btn p-2.5 rounded-xl text-left border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer">
+                            <div class="font-bold text-xs">Sedang</div>
+                            <div class="text-[11px] opacity-85 mt-0.5">2 Tuangan</div>
+                        </button>
+                        <button type="button" onclick="setStrength('strong')" data-strength="strong" class="strength-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 transition cursor-pointer">
+                            <div class="font-bold text-xs text-espresso-900">Kuat</div>
+                            <div class="text-[11px] text-espresso-800/70 mt-0.5">3 Tuangan</div>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAGIAN 3: OUTPUT PERHITUNGAN & RINCIAN TUANGAN (7 Kolom di Desktop) -->
+            <section class="lg:col-span-7 space-y-5">
+                
+                <!-- Kartu Ringkasan Komposisi Air, Es, Suhu, & Gilingan -->
+                <div class="bg-cream-50 rounded-2xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-bold text-lg text-espresso-900 flex items-center gap-2">
+                            <i data-lucide="scale" class="w-5 h-5 text-maroon-700"></i>
+                            Takaran & Panduan Alat
+                        </h2>
+                        <button onclick="copyRecipe()" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-espresso-900 transition cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span id="copyBtnText">Salin Resep</span>
+                        </button>
+                    </div>
+
+                    <!-- Grid Angka Utama -->
+                    <div id="summaryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                        <div class="p-3.5 rounded-xl bg-white border border-cream-200">
+                            <span class="text-xs font-semibold text-espresso-800/70 block">Total Hasil Seduh</span>
+                            <span class="font-mono text-2xl font-extrabold text-espresso-900 tabular-nums"><span id="totalLiquidVal">375</span><span class="text-sm font-semibold ml-1">ml</span></span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-maroon-700/5 border border-maroon-700/20">
+                            <span class="text-xs font-bold text-maroon-700 block">Air Panas (Seduh)</span>
+                            <span class="font-mono text-2xl font-extrabold text-maroon-700 tabular-nums"><span id="hotWaterVal">375</span><span class="text-sm font-semibold ml-1">g</span></span>
+                        </div>
+                        <div id="iceCard" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 col-span-2 sm:col-span-1">
+                            <span class="text-xs font-bold text-sky-800 block">Es Batu (di Server)</span>
+                            <span class="font-mono text-2xl font-extrabold text-sky-700 tabular-nums"><span id="iceVal">0</span><span class="text-sm font-semibold ml-1">g</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Rekomendasi Gilingan & Suhu Air -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-cream-200">
+                        <div class="flex items-start gap-3 p-3 rounded-xl bg-cream-100/80">
+                            <div class="p-2 rounded-lg bg-white text-maroon-700 shadow-xs shrink-0">
+                                <i data-lucide="settings-2" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-espresso-800/70">Ukuran Gilingan</p>
+                                <p id="grindRecText" class="text-sm font-bold text-espresso-900">Kasar (Coarse)</p>
+                                <p id="grindDescText" class="text-xs text-espresso-800/80 mt-0.5">Seperti garam laut kasar / gula pasir kasar</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 p-3 rounded-xl bg-cream-100/80">
+                            <div class="p-2 rounded-lg bg-white text-maroon-700 shadow-xs shrink-0">
+                                <i data-lucide="thermometer" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-espresso-800/70">Suhu Air Seduh</p>
+                                <p id="tempRecText" class="text-sm font-bold text-espresso-900">90°C – 93°C</p>
+                                <p id="tempDescText" class="text-xs text-espresso-800/80 mt-0.5">Ideal untuk menjaga rasa manis & bebas sepat</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rincian Fase Tuangan Step-by-Step -->
+                <div class="bg-cream-50 rounded-2xl p-5 sm:p-6 shadow-sm border border-cream-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 id="scheduleHeading" class="font-bold text-lg text-espresso-900 flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-5 h-5 text-maroon-700"></i>
+                            Jadwal Tuangan & Sakelar Switch
+                        </h2>
+                        <span id="totalDurationBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-espresso-900 text-gold-400">
+                            Total Waktu: 03:00
+                        </span>
+                    </div>
+
+                    <!-- Daftar Kartu Fase Tuangan (Dirender Dinamis oleh JS) -->
+                    <div id="stepsContainer" class="space-y-3">
+                        <!-- Kartu langkah akan muncul di sini -->
+                    </div>
+
+                    <!-- Catatan Tambahan Persiapan & Penyajian -->
+                    <div id="servingTipBox" class="mt-4 p-3.5 rounded-xl bg-gold-400/15 border border-gold-500/30 flex items-start gap-3 text-xs sm:text-sm text-espresso-900">
+                        <i data-lucide="info" class="w-5 h-5 text-gold-600 shrink-0 mt-0.5"></i>
+                        <p id="servingTipText" class="leading-relaxed">
+                            <strong>Catatan Akhir:</strong> Tepat pada menit <strong>03:00</strong>, tekan sakelar V60 Switch ke bawah (<strong>BUKA</strong>) dan biarkan seluruh air mengalir habis hingga sekitar 03:30–03:45. Putar server sebentar sebelum disajikan.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Footer Singkat -->
+    <footer class="max-w-5xl w-full mx-auto px-4 py-5 text-center text-xs text-espresso-800/60 border-t border-cream-200 mt-6">
+        <strong>BrewFlow</strong> — Temukan Ritme Seduhanmu. Kalkulator &amp; Timer <strong>Tetsu Kasuya 4:6</strong> (<strong>V60 Switch</strong> &amp; <strong>V60 Konvensional</strong>).
+    </footer>
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-espresso-900 text-white px-4 py-3 rounded-xl shadow-xl border border-gold-500/40 flex items-center gap-2.5 text-sm font-medium">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-gold-400"></i>
+        <span id="toastMessage">Resep berhasil disalin!</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // STATE APLIKASI
+        // =========================================================================
+        const state = {
+            dripper: 'switch',      // 'switch' (V60 Switch Immersion) atau 'conventional' (V60 Konvensional)
+            coffeeWeight: 25,       // Berat kopi dalam gram
+            mode: 'hot',            // 'hot' atau 'iced'
+            ratio: 15,              // Rasio air (default 1:15)
+            taste: 'balanced',      // 'acidic', 'balanced', 'sweet'
+            strength: 'standard',   // 'light' (1 tuangan 60%), 'standard' (2 tuangan 60%), 'strong' (3 tuangan 60%)
+            steps: [],              // Array langkah tuangan terhitung
+            
+            // State Timer
+            timerRunning: false,
+            elapsedSeconds: 0,
+            timerInterval: null,
+            soundEnabled: true,
+            lastTriggeredStepIndex: -1,
+            lastCountdownSecond: -1
+        };
+
+        // =========================================================================
+        // WEB AUDIO API (SISTEM SUARA PERINGATAN SETIAP TUANGAN & HITUNG MUNDUR)
+        // =========================================================================
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(ctx, freq, startTime, duration, type = 'sine', peakGain = 0.25) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            // Amplop suara lembut agar tidak pecah/berisik
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+        }
+
+        function playBeep(type = 'pour') {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = ensureAudioContext();
+                const now = ctx.currentTime;
+
+                if (type === 'countdown') {
+                    // Bunyi tik pendek saat 3, 2, 1 detik menjelang tuangan berikutnya
+                    playTone(ctx, 523.25, now, 0.11, 'sine', 0.16); // C5
+                } else if (type === 'pour-switch-close') {
+                    // Peringatan khusus: Tutup sakelar + mulai tuang (3 nada naik tegas)
+                    playTone(ctx, 587.33, now, 0.14, 'triangle', 0.28);        // D5
+                    playTone(ctx, 739.99, now + 0.15, 0.14, 'triangle', 0.28); // F#5
+                    playTone(ctx, 880.00, now + 0.30, 0.26, 'sine', 0.32);     // A5
+                } else if (type === 'finish') {
+                    // Peringatan akhir: Buka sakelar / drawdown selesai (melodi 3 nada panjang)
+                    playTone(ctx, 659.25, now, 0.16, 'sine', 0.30);            // E5
+                    playTone(ctx, 880.00, now + 0.18, 0.16, 'sine', 0.30);     // A5
+                    playTone(ctx, 1174.66, now + 0.36, 0.35, 'sine', 0.34);    // D6
+                } else {
+                    // Peringatan standar mulai tuangan baru (2 nada cerah)
+                    playTone(ctx, 659.25, now, 0.14, 'triangle', 0.26);        // E5
+                    playTone(ctx, 987.77, now + 0.15, 0.25, 'sine', 0.30);     // B5
+                }
+            } catch (e) {
+                console.warn('Web Audio API tidak didukung atau diblokir browser:', e);
+            }
+        }
+
+        function testAudioAlert() {
+            if (!state.soundEnabled) {
+                toggleSound();
+                return;
+            }
+            playBeep('pour-switch-close');
+            showToast('Tes suara peringatan tuangan dibunyikan!');
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const label = document.getElementById('soundLabel');
+            if (state.soundEnabled) {
+                icon.setAttribute('data-lucide', 'volume-2');
+                icon.classList.replace('text-cream-300', 'text-gold-400');
+                label.textContent = 'Suara Aktif';
+                playBeep('pour');
+                showToast('Suara peringatan setiap tuangan aktif');
+            } else {
+                icon.setAttribute('data-lucide', 'volume-x');
+                icon.classList.replace('text-gold-400', 'text-cream-300');
+                label.textContent = 'Suara Mati';
+                showToast('Suara peringatan dimatikan');
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // LOGIKA PERHITUNGAN RESEP TETSU KASUYA 4:6 (SWITCH & KONVENSIONAL)
+        // =========================================================================
+        function calculateRecipe() {
+            const coffee = Math.max(1, parseFloat(state.coffeeWeight) || 25);
+            const totalLiquid = Math.round(coffee * state.ratio);
+            const isSwitch = state.dripper === 'switch';
+
+            // Jika Iced: 40% es batu di server, 60% air panas untuk menyeduh
+            const iceWeight = state.mode === 'iced' ? Math.round(totalLiquid * 0.4) : 0;
+            const hotWater = totalLiquid - iceWeight;
+
+            // Pembagian 40% awal (Rasa) dan 60% sisa (Kekuatan/Body)
+            const first40 = Math.round(hotWater * 0.4);
+            const last60 = hotWater - first40;
+
+            // Pembagian Tuangan 1 & Tuangan 2 berdasarkan Preferensi Rasa
+            let pour1 = 0;
+            if (state.taste === 'acidic') {
+                // Lebih banyak di tuangan pertama (~55% dari porsi 40%) untuk menonjolkan acidity
+                pour1 = Math.round(first40 * 0.55);
+            } else if (state.taste === 'sweet') {
+                // Lebih sedikit di tuangan pertama (~35% dari porsi 40%) dan banyak di tuangan kedua untuk sweetness
+                pour1 = Math.round(first40 * 0.35);
+            } else {
+                // Seimbang (Standar Kasuya: ~40% dari porsi 40%)
+                pour1 = Math.round(first40 * 0.40);
+            }
+            const pour2 = first40 - pour1;
+
+            const steps = [];
+
+            // Fase 1: 00:00 - 00:45
+            steps.push({
+                id: 1,
+                startSec: 0,
+                endSec: 45,
+                timeLabel: '00:00',
+                endTimeLabel: '00:45',
+                pourAmount: pour1,
+                cumulativeWeight: pour1,
+                switchState: isSwitch ? 'TERBUKA' : 'POUR-OVER',
+                switchColor: isSwitch ? 'open' : 'conv',
+                title: 'Tuangan 1 — Bloom & Acidity',
+                desc: isSwitch
+                    ? 'Sakelar TERBUKA. Tuang air panas perlahan secara melingkar dari tengah ke luar. Biarkan menetes hingga 00:45.'
+                    : 'Tuang air panas perlahan secara melingkar dari tengah ke luar untuk membasahi seluruh kopi. Tunggu hingga 00:45.'
+            });
+
+            // Fase 2: 00:45 - 01:30
+            const cum2 = pour1 + pour2;
+            steps.push({
+                id: 2,
+                startSec: 45,
+                endSec: 90,
+                timeLabel: '00:45',
+                endTimeLabel: '01:30',
+                pourAmount: pour2,
+                cumulativeWeight: cum2,
+                switchState: isSwitch ? 'TERBUKA' : 'POUR-OVER',
+                switchColor: isSwitch ? 'open' : 'conv',
+                title: 'Tuangan 2 — Mengunci Rasa Manis',
+                desc: isSwitch
+                    ? 'Sakelar tetap TERBUKA. Tuang hingga target timbangan tercapai (40% fase rasa selesai). Tunggu hingga 01:30.'
+                    : 'Tuang air kembali hingga target timbangan tercapai (40% fase rasa selesai). Biarkan menetes hingga 01:30.'
+            });
+
+            // Tentukan pembagian 60% akhir berdasarkan Kekuatan / Body (1, 2, atau 3 tuangan @ 45 detik)
+            let lastPours = [];
+            if (state.strength === 'light') {
+                lastPours = [last60];
+            } else if (state.strength === 'standard') {
+                const p3 = Math.floor(last60 / 2);
+                const p4 = last60 - p3;
+                lastPours = [p3, p4];
+            } else {
+                const p3 = Math.round(last60 / 3);
+                const p4 = Math.round(last60 / 3);
+                const p5 = last60 - p3 - p4;
+                lastPours = [p3, p4, p5];
+            }
+
+            let currentSec = 90;
+            let runningWeight = cum2;
+
+            lastPours.forEach((pourAmt, idx) => {
+                const stepNum = idx + 3;
+                const isLastPour = idx === lastPours.length - 1;
+                const nextSec = currentSec + 45;
+                runningWeight += pourAmt;
+
+                const startLabel = formatTime(currentSec);
+                const endLabel = formatTime(nextSec);
+
+                if (isSwitch) {
+                    steps.push({
+                        id: stepNum,
+                        startSec: currentSec,
+                        endSec: nextSec,
+                        timeLabel: startLabel,
+                        endTimeLabel: endLabel,
+                        pourAmount: pourAmt,
+                        cumulativeWeight: runningWeight,
+                        switchState: isLastPour ? `TUTUP → BUKA di ${endLabel}` : 'TUTUP',
+                        switchColor: isLastPour ? 'closed-open' : 'closed',
+                        title: lastPours.length === 1
+                            ? `Tuangan 3 — Immersion Tunggal`
+                            : `Tuangan ${stepNum} — Immersion (${idx + 1}/${lastPours.length})`,
+                        desc: isLastPour
+                            ? `Sakelar masih TUTUP. Tuang sisa air panas, rendam hingga ${endLabel}, lalu tekan sakelar ke bawah (BUKA).`
+                            : (idx === 0
+                                ? 'Tekan sakelar ke atas (TUTUP). Tuang air dan biarkan kopi terendam untuk membangun bodi & tekstur.'
+                                : 'Sakelar tetap TUTUP. Tuang air kembali untuk meningkatkan agitasi dan kekayaan rasa.')
+                    });
+                } else {
+                    steps.push({
+                        id: stepNum,
+                        startSec: currentSec,
+                        endSec: nextSec,
+                        timeLabel: startLabel,
+                        endTimeLabel: endLabel,
+                        pourAmount: pourAmt,
+                        cumulativeWeight: runningWeight,
+                        switchState: 'POUR-OVER',
+                        switchColor: 'conv',
+                        title: lastPours.length === 1
+                            ? `Tuangan 3 — Body (Ringan)`
+                            : `Tuangan ${stepNum} — Kekuatan (${idx + 1}/${lastPours.length})`,
+                        desc: isLastPour
+                            ? `Tuang seluruh sisa air panas secara merata, lalu biarkan air turun habis melewati dripper mulai ${endLabel}.`
+                            : 'Tuang air secara melingkar dengan kecepatan stabil untuk mengekstrak bodi kopi.'
+                    });
+                }
+
+                currentSec = nextSec;
+            });
+
+            // Fase Terakhir: Drawdown / Pengaliran
+            const releaseTimeLabel = formatTime(currentSec);
+            steps.push({
+                id: steps.length + 1,
+                startSec: currentSec,
+                endSec: currentSec + 60,
+                timeLabel: releaseTimeLabel,
+                endTimeLabel: 'Selesai',
+                pourAmount: 0,
+                cumulativeWeight: hotWater,
+                switchState: isSwitch ? 'BUKA SAKELAR' : 'DRAWDOWN',
+                switchColor: isSwitch ? 'release' : 'conv-finish',
+                title: isSwitch ? 'Pengaliran (Buka Sakelar)' : 'Drawdown Akhir',
+                desc: isSwitch
+                    ? (state.mode === 'iced'
+                        ? 'Tekan sakelar ke bawah (BUKA)! Biarkan ekstrak kopi panas menimpa es batu di server, lalu aduk hingga es melarut.'
+                        : 'Tekan sakelar ke bawah (BUKA)! Biarkan seluruh seduhan mengalir habis ke server (sekitar 30–45 detik).')
+                    : (state.mode === 'iced'
+                        ? 'Biarkan tetesan kopi terakhir turun menimpa es batu di server hingga habis, lalu aduk server agar es melarut merata.'
+                        : 'Biarkan seluruh air menetes habis dari V60 (sekitar 30–45 detik). Angkat dripper dan putar server sebelum disajikan.')
+            });
+
+            state.steps = steps;
+            renderUI(totalLiquid, hotWater, iceWeight, releaseTimeLabel);
+        }
+
+        // =========================================================================
+        // RENDER TAMPILAN UI
+        // =========================================================================
+        function renderUI(totalLiquid, hotWater, iceWeight, releaseTimeLabel) {
+            const isSwitch = state.dripper === 'switch';
+
+            // Sinkronkan tampilan input Target Hasil Akhir (ml)
+            const targetYieldEl = document.getElementById('targetYieldInput');
+            if (targetYieldEl && document.activeElement !== targetYieldEl) {
+                targetYieldEl.value = totalLiquid;
+            }
+            updateYieldPresetHighlight(totalLiquid);
+
+            // Update judul bagian sesuai pilihan dripper
+            document.getElementById('strengthSubLabel').textContent = isSwitch
+                ? '(60% sisa di Switch)'
+                : '(60% sisa tuangan)';
+
+            document.getElementById('scheduleHeading').innerHTML = isSwitch
+                ? `<i data-lucide="list-ordered" class="w-5 h-5 text-maroon-700"></i> Jadwal Tuangan & Sakelar Switch`
+                : `<i data-lucide="list-ordered" class="w-5 h-5 text-maroon-700"></i> Jadwal Tuangan V60 Konvensional`;
+
+            // Update angka ringkasan
+            document.getElementById('totalLiquidVal').textContent = totalLiquid;
+            document.getElementById('hotWaterVal').textContent = hotWater;
+            document.getElementById('iceVal').textContent = iceWeight;
+
+            // Tampilkan/sembunyikan kartu es batu
+            const iceCard = document.getElementById('iceCard');
+            const summaryGrid = document.getElementById('summaryGrid');
+            if (state.mode === 'iced') {
+                iceCard.classList.remove('hidden');
+                summaryGrid.classList.replace('sm:grid-cols-2', 'sm:grid-cols-3');
+            } else {
+                iceCard.classList.add('hidden');
+                summaryGrid.classList.replace('sm:grid-cols-3', 'sm:grid-cols-2');
+            }
+
+            // Rekomendasi gilingan & suhu berdasarkan mode Hot vs Iced
+            if (state.mode === 'iced') {
+                document.getElementById('grindRecText').textContent = 'Medium-Coarse';
+                document.getElementById('grindDescText').textContent = 'Sedikit lebih halus dari Kasuya panas agar ekstraksi optimal';
+                document.getElementById('tempRecText').textContent = '92°C – 95°C';
+                document.getElementById('tempDescText').textContent = 'Suhu lebih tinggi membantu ekstraksi dengan volume air lebih sedikit';
+            } else {
+                document.getElementById('grindRecText').textContent = 'Kasar (Coarse)';
+                document.getElementById('grindDescText').textContent = 'Seperti garam laut kasar / gula pasir kasar';
+                document.getElementById('tempRecText').textContent = '90°C – 93°C';
+                document.getElementById('tempDescText').textContent = 'Ideal untuk menjaga rasa manis & mencegah pahit berlebih';
+            }
+
+            // Total durasi target
+            document.getElementById('totalDurationBadge').textContent = isSwitch
+                ? `Buka Switch: ${releaseTimeLabel}`
+                : `Target Selesai: ~${releaseTimeLabel}`;
+
+            // Catatan akhir
+            const servingTipText = document.getElementById('servingTipText');
+            if (isSwitch) {
+                if (state.mode === 'iced') {
+                    servingTipText.innerHTML = `<strong>Persiapan Es (Switch):</strong> Masukkan <strong>${iceWeight}g es batu</strong> ke dalam server sebelum menyeduh. Tepat di menit <strong>${releaseTimeLabel}</strong>, tekan sakelar ke bawah (<strong>BUKA</strong>) agar kopi panas langsung mendingin menimpa es batu (<em>flash chill</em>), lalu aduk hingga es melarut.`;
+                } else {
+                    servingTipText.innerHTML = `<strong>Catatan Akhir (Switch):</strong> Tepat pada menit <strong>${releaseTimeLabel}</strong>, tekan sakelar V60 Switch ke bawah (<strong>BUKA</strong>) untuk mengalirkan seluruh hasil seduhan hingga habis. Putar (<em>swirl</em>) server sebentar sebelum dituangkan ke cangkir.`;
+                }
+            } else {
+                if (state.mode === 'iced') {
+                    servingTipText.innerHTML = `<strong>Persiapan Es (V60 Konvensional):</strong> Masukkan <strong>${iceWeight}g es batu</strong> ke dalam server sebelum menyeduh. Pastikan tetesan berhenti di sekitar menit <strong>${releaseTimeLabel}</strong>, angkat V60, lalu aduk server sampai es mencair sempurna.`;
+                } else {
+                    servingTipText.innerHTML = `<strong>Catatan Akhir (V60 Konvensional):</strong> Seluruh air seduhan idealnya turun habis di sekitar menit <strong>${releaseTimeLabel}</strong> (maksimal 03:30). Jika aliran terlalu lambat, gunakan ukuran gilingan yang sedikit lebih kasar pada seduhan berikutnya.`;
+                }
+            }
+
+            // Render daftar langkah tuangan
+            const container = document.getElementById('stepsContainer');
+            container.innerHTML = '';
+
+            state.steps.forEach((step, index) => {
+                // Tentukan gaya lencana sakelar / metode
+                let badgeClass = '';
+                let badgeIcon = '';
+                if (step.switchColor === 'open') {
+                    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                    badgeIcon = 'arrow-down-circle';
+                } else if (step.switchColor === 'closed') {
+                    badgeClass = 'bg-amber-100 text-amber-900 border-amber-200';
+                    badgeIcon = 'lock';
+                } else if (step.switchColor === 'closed-open') {
+                    badgeClass = 'bg-maroon-700/10 text-maroon-700 border-maroon-700/20';
+                    badgeIcon = 'clock';
+                } else if (step.switchColor === 'release') {
+                    badgeClass = 'bg-maroon-700 text-white border-maroon-800';
+                    badgeIcon = 'unlock';
+                } else if (step.switchColor === 'conv') {
+                    badgeClass = 'bg-cream-200 text-espresso-900 border-cream-300';
+                    badgeIcon = 'droplets';
+                } else {
+                    badgeClass = 'bg-emerald-100 text-emerald-900 border-emerald-200';
+                    badgeIcon = 'check-circle';
+                }
+
+                const card = document.createElement('div');
+                card.id = `step-card-${index}`;
+                card.className = 'step-card rounded-xl p-4 bg-white border border-cream-200 transition-all duration-300';
+
+                const weightInfo = step.pourAmount > 0
+                    ? `<div class="text-right shrink-0">
+                           <div class="font-mono text-lg sm:text-xl font-extrabold text-espresso-900 tabular-nums">${step.cumulativeWeight}<span class="text-xs font-semibold text-espresso-800/70 ml-0.5">g</span></div>
+                           <div class="font-mono text-xs font-bold text-maroon-700">+${step.pourAmount}g</div>
+                       </div>`
+                    : `<div class="text-right shrink-0">
+                           <div class="font-mono text-sm font-extrabold text-maroon-700 uppercase">Tiris Habis</div>
+                           <div class="text-[11px] text-espresso-800/70">Total ${step.cumulativeWeight}g</div>
+                       </div>`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-espresso-900 text-cream-50">
+                                    ${step.timeLabel} – ${step.endTimeLabel}
+                                </span>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-md border ${badgeClass}">
+                                    <i data-lucide="${badgeIcon}" class="w-3 h-3"></i>
+                                    ${step.switchState}
+                                </span>
+                            </div>
+                            <h3 class="font-bold text-sm sm:text-base text-espresso-900">${step.title}</h3>
+                            <p class="text-xs text-espresso-800/80 leading-relaxed">${step.desc}</p>
+                        </div>
+                        ${weightInfo}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+            updateLiveTimerGuide();
+        }
+
+        // =========================================================================
+        // KONTROL INPUT PARAMETER
+        // =========================================================================
+        function setDripper(dripper) {
+            state.dripper = dripper;
+            const switchBtn = document.getElementById('dripperSwitchBtn');
+            const convBtn = document.getElementById('dripperConvBtn');
+
+            if (dripper === 'switch') {
+                switchBtn.className = 'flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm';
+                convBtn.className = 'flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200';
+            } else {
+                convBtn.className = 'flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm';
+                switchBtn.className = 'flex flex-col items-center justify-center py-2.5 px-3 rounded-lg font-bold text-xs sm:text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200';
+            }
+            calculateRecipe();
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            const hotBtn = document.getElementById('modeHotBtn');
+            const icedBtn = document.getElementById('modeIcedBtn');
+
+            if (mode === 'hot') {
+                hotBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm';
+                icedBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200';
+            } else {
+                icedBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer bg-maroon-700 text-white shadow-sm';
+                hotBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer text-espresso-800 hover:bg-cream-200';
+            }
+            calculateRecipe();
+        }
+
+        function setCoffeeWeight(weight) {
+            state.coffeeWeight = weight;
+            document.getElementById('coffeeInput').value = weight;
+            document.getElementById('coffeeSlider').value = Math.min(50, Math.max(10, weight));
+            updatePresetHighlight();
+            calculateRecipe();
+        }
+
+        function setTargetYield(targetMl) {
+            const ml = parseFloat(targetMl);
+            if (!isNaN(ml) && ml > 0) {
+                // Hitung gram kopi berdasarkan target hasil akhir dibagi rasio (dibulatkan ke 0.5g terdekat)
+                const calculatedCoffee = Math.round((ml / state.ratio) * 2) / 2;
+                setCoffeeWeight(Math.max(1, calculatedCoffee));
+                document.getElementById('targetYieldInput').value = ml;
+                updateYieldPresetHighlight(ml);
+            }
+        }
+
+        function handleTargetYieldInput(val) {
+            const ml = parseFloat(val);
+            if (!isNaN(ml) && ml >= 50) {
+                const calculatedCoffee = Math.round((ml / state.ratio) * 2) / 2;
+                state.coffeeWeight = Math.max(1, calculatedCoffee);
+                document.getElementById('coffeeInput').value = state.coffeeWeight;
+                document.getElementById('coffeeSlider').value = Math.min(50, Math.max(10, state.coffeeWeight));
+                updatePresetHighlight();
+                updateYieldPresetHighlight(ml);
+                calculateRecipe();
+            }
+        }
+
+        function updateYieldPresetHighlight(currentTotalMl) {
+            document.querySelectorAll('.yield-btn').forEach(btn => {
+                const y = parseFloat(btn.dataset.yield);
+                if (Math.abs(y - currentTotalMl) <= 2) {
+                    btn.className = 'yield-btn py-1.5 rounded-lg text-xs font-bold border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'yield-btn py-1.5 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer';
+                }
+            });
+        }
+
+        function handleCoffeeInput(val) {
+            const parsed = parseFloat(val);
+            if (!isNaN(parsed) && parsed > 0) {
+                state.coffeeWeight = parsed;
+                document.getElementById('coffeeInput').value = parsed;
+                document.getElementById('coffeeSlider').value = Math.min(50, Math.max(10, parsed));
+                updatePresetHighlight();
+                calculateRecipe();
+            }
+        }
+
+        function updatePresetHighlight() {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const w = parseFloat(btn.dataset.weight);
+                if (w === parseFloat(state.coffeeWeight)) {
+                    btn.className = 'preset-btn py-2 rounded-lg text-xs font-bold border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'preset-btn py-2 rounded-lg text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer';
+                }
+            });
+        }
+
+        function setRatio(ratio) {
+            state.ratio = ratio;
+            document.getElementById('ratioDisplay').textContent = `1 : ${ratio}`;
+            document.querySelectorAll('.ratio-btn').forEach(btn => {
+                const r = parseInt(btn.dataset.ratio, 10);
+                if (r === ratio) {
+                    btn.className = 'ratio-btn py-2 rounded-xl text-xs font-bold border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'ratio-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer';
+                }
+            });
+            calculateRecipe();
+        }
+
+        function setTaste(taste) {
+            state.taste = taste;
+            document.querySelectorAll('.taste-btn').forEach(btn => {
+                if (btn.dataset.taste === taste) {
+                    btn.className = 'taste-btn p-2.5 rounded-xl text-left border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'taste-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer';
+                }
+            });
+            calculateRecipe();
+        }
+
+        function setStrength(strength) {
+            state.strength = strength;
+            document.querySelectorAll('.strength-btn').forEach(btn => {
+                if (btn.dataset.strength === strength) {
+                    btn.className = 'strength-btn p-2.5 rounded-xl text-left border border-maroon-700 bg-maroon-700 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'strength-btn p-2.5 rounded-xl text-left border border-cream-300 bg-white hover:border-maroon-700 text-espresso-900 transition cursor-pointer';
+                }
+            });
+            calculateRecipe();
+        }
+
+        // =========================================================================
+        // LOGIKA BREW TIMER & PENYOROTAN FASE AKTIF
+        // =========================================================================
+        function formatTime(totalSec) {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function toggleTimer() {
+            if (state.timerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (state.timerRunning) return;
+            state.timerRunning = true;
+
+            // Pastikan AudioContext terbuka langsung saat interaksi klik pengguna
+            if (state.soundEnabled) {
+                ensureAudioContext();
+            }
+
+            if (state.elapsedSeconds === 0) {
+                state.lastTriggeredStepIndex = 0;
+                state.lastCountdownSecond = -1;
+                playBeep('pour');
+            }
+
+            document.getElementById('startPauseText').textContent = 'Jeda';
+            document.getElementById('startPauseIcon').setAttribute('data-lucide', 'pause');
+            document.getElementById('timerStatusText').textContent = 'Sedang Menyeduh...';
+            document.getElementById('timerStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            lucide.createIcons();
+
+            state.timerInterval = setInterval(() => {
+                state.elapsedSeconds += 1;
+                document.getElementById('timerDisplay').textContent = formatTime(state.elapsedSeconds);
+                updateLiveTimerGuide(true);
+
+                // Otomatis matikan timer setelah lebih dari 6 menit (360 detik)
+                if (state.elapsedSeconds > 360) {
+                    autoStopTimer();
+                }
+            }, 1000);
+        }
+
+        function autoStopTimer() {
+            state.timerRunning = false;
+            clearInterval(state.timerInterval);
+            document.getElementById('startPauseText').textContent = 'Mulai';
+            document.getElementById('startPauseIcon').setAttribute('data-lucide', 'play');
+            document.getElementById('timerStatusText').textContent = 'Selesai (Maks. 6 Menit)';
+            document.getElementById('timerStatusDot').className = 'w-2 h-2 rounded-full bg-maroon-700';
+            document.getElementById('nextPourCountdownBar').classList.add('hidden');
+            lucide.createIcons();
+            playBeep('finish');
+            showToast('Timer otomatis berhenti setelah 6 menit.');
+        }
+
+        function pauseTimer() {
+            state.timerRunning = false;
+            clearInterval(state.timerInterval);
+            document.getElementById('startPauseText').textContent = 'Lanjut';
+            document.getElementById('startPauseIcon').setAttribute('data-lucide', 'play');
+            document.getElementById('timerStatusText').textContent = 'Dijeda';
+            document.getElementById('timerStatusDot').className = 'w-2 h-2 rounded-full bg-gold-400';
+            lucide.createIcons();
+        }
+
+        function resetTimer() {
+            state.timerRunning = false;
+            clearInterval(state.timerInterval);
+            state.elapsedSeconds = 0;
+            state.lastTriggeredStepIndex = -1;
+            state.lastCountdownSecond = -1;
+
+            document.getElementById('timerDisplay').textContent = '00:00';
+            document.getElementById('startPauseText').textContent = 'Mulai';
+            document.getElementById('startPauseIcon').setAttribute('data-lucide', 'play');
+            document.getElementById('timerStatusText').textContent = 'Siap Menyeduh';
+            document.getElementById('timerStatusDot').className = 'w-2 h-2 rounded-full bg-cream-300';
+            document.getElementById('nextPourCountdownBar').classList.add('hidden');
+            lucide.createIcons();
+
+            updateLiveTimerGuide(false);
+        }
+
+        function updateLiveTimerGuide(checkSound = false) {
+            if (!state.steps || state.steps.length === 0) return;
+
+            let activeIndex = state.steps.findIndex(
+                s => state.elapsedSeconds >= s.startSec && state.elapsedSeconds < s.endSec
+            );
+            if (activeIndex === -1) {
+                activeIndex = state.steps.length - 1;
+            }
+
+            const activeStep = state.steps[activeIndex];
+            const nextStep = state.steps[activeIndex + 1] || null;
+            const remainingSec = activeStep.endSec - state.elapsedSeconds;
+
+            // 1. Peringatan hitung mundur (3, 2, 1 detik) menjelang tuangan / fase berikutnya
+            const countdownBar = document.getElementById('nextPourCountdownBar');
+            if (state.timerRunning && nextStep && remainingSec <= 3 && remainingSec >= 1) {
+                countdownBar.classList.remove('hidden');
+                const nextActionText = nextStep.pourAmount > 0
+                    ? `Siap ${nextStep.title} (+${nextStep.pourAmount}g)`
+                    : `Siap ${nextStep.title}`;
+                document.getElementById('nextPourCountdownLabel').textContent = nextActionText;
+                document.getElementById('nextPourCountdownSec').textContent = `${remainingSec}d`;
+
+                if (checkSound && state.lastCountdownSecond !== state.elapsedSeconds) {
+                    state.lastCountdownSecond = state.elapsedSeconds;
+                    playBeep('countdown');
+                }
+            } else {
+                countdownBar.classList.add('hidden');
+            }
+
+            // 2. Peringatan suara utama tepat saat memasuki setiap tuangan / fase baru
+            if (checkSound && state.timerRunning && activeIndex !== state.lastTriggeredStepIndex) {
+                state.lastTriggeredStepIndex = activeIndex;
+                if (activeStep.switchColor === 'release' || activeStep.switchColor === 'conv-finish') {
+                    playBeep('finish');
+                } else if (activeStep.id === 3 && state.dripper === 'switch') {
+                    // Fase 3 pada V60 Switch: Tutup sakelar + mulai tuangan immersion
+                    playBeep('pour-switch-close');
+                } else {
+                    playBeep('pour');
+                }
+            }
+
+            // Update panel panduan live di bagian timer
+            document.getElementById('livePhaseBadge').textContent = `${activeStep.title} (${activeStep.timeLabel})`;
+            document.getElementById('liveTargetWeight').textContent = activeStep.cumulativeWeight;
+            document.getElementById('livePourAmount').textContent = activeStep.pourAmount;
+            document.getElementById('liveInstruction').textContent = activeStep.desc;
+
+            // Update info timbangan berikutnya & waktu mulai fase berikutnya
+            const nextWeightEl = document.getElementById('liveNextWeight');
+            const nextWeightUnitEl = document.getElementById('liveNextWeightUnit');
+            const nextTimeBadgeEl = document.getElementById('liveNextTimeBadge');
+
+            if (nextStep) {
+                nextTimeBadgeEl.textContent = nextStep.timeLabel;
+                if (nextStep.pourAmount > 0) {
+                    nextWeightEl.textContent = nextStep.cumulativeWeight;
+                    nextWeightUnitEl.textContent = 'g';
+                } else {
+                    nextWeightEl.textContent = state.dripper === 'switch' ? 'BUKA' : 'HABIS';
+                    nextWeightUnitEl.textContent = '';
+                }
+            } else {
+                nextTimeBadgeEl.textContent = 'AKHIR';
+                nextWeightEl.textContent = 'SELESAI';
+                nextWeightUnitEl.textContent = '';
+            }
+
+            // Update indikator sakelar / status dripper pada banner timer
+            const switchBadge = document.getElementById('liveSwitchBadge');
+            const switchIcon = document.getElementById('liveSwitchIcon');
+            const switchText = document.getElementById('liveSwitchText');
+
+            if (activeStep.switchColor === 'open') {
+                switchBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-extrabold tracking-wide';
+                switchIcon.setAttribute('data-lucide', 'arrow-down-circle');
+                switchText.textContent = 'SAKELAR: TERBUKA';
+            } else if (activeStep.switchColor === 'closed' || activeStep.switchColor === 'closed-open') {
+                switchBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-extrabold tracking-wide';
+                switchIcon.setAttribute('data-lucide', 'lock');
+                switchText.textContent = 'SAKELAR: TUTUP (RENDAM)';
+            } else if (activeStep.switchColor === 'release') {
+                switchBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-maroon-700 text-white border border-gold-400 text-xs sm:text-sm font-extrabold tracking-wide animate-pulse';
+                switchIcon.setAttribute('data-lucide', 'unlock');
+                switchText.textContent = 'TEKAN BUKA SAKELAR!';
+            } else if (activeStep.switchColor === 'conv') {
+                switchBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-gold-500/20 text-gold-300 border border-gold-500/40 text-xs sm:text-sm font-extrabold tracking-wide';
+                switchIcon.setAttribute('data-lucide', 'droplets');
+                switchText.textContent = 'V60 KONVENSIONAL';
+            } else {
+                switchBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-extrabold tracking-wide';
+                switchIcon.setAttribute('data-lucide', 'check-circle');
+                switchText.textContent = 'DRAWDOWN AKHIR';
+            }
+
+            // Sorot kartu langkah aktif di daftar bawah
+            document.querySelectorAll('.step-card').forEach((card, idx) => {
+                if (idx === activeIndex && (state.timerRunning || state.elapsedSeconds > 0)) {
+                    card.className = 'step-card active-phase-card rounded-xl p-4 bg-maroon-700/5 border-2 border-maroon-700 transition-all duration-300';
+                } else {
+                    card.className = 'step-card rounded-xl p-4 bg-white border border-cream-200 transition-all duration-300';
+                }
+            });
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // FITUR SALIN RESEP KE CLIPBOARD
+        // =========================================================================
+        function copyRecipe() {
+            const isSwitch = state.dripper === 'switch';
+            const dripperTitle = isSwitch ? 'V60 SWITCH (IMMERSION)' : 'V60 KONVENSIONAL';
+            const modeText = state.mode === 'iced' ? 'Dingin / Es (Iced)' : 'Panas (Hot)';
+            const totalLiquid = Math.round(state.coffeeWeight * state.ratio);
+            const iceWeight = state.mode === 'iced' ? Math.round(totalLiquid * 0.4) : 0;
+            const hotWater = totalLiquid - iceWeight;
+
+            let text = `☕ BREWFLOW — Temukan Ritme Seduhanmu.\n`;
+            text += `Resep Tetsu Kasuya 4:6 (${dripperTitle})\n`;
+            text += `• Mode: ${modeText}\n`;
+            text += `• Kopi: ${state.coffeeWeight}g (Rasio 1:${state.ratio})\n`;
+            text += `• Air Panas: ${hotWater}g\n`;
+            if (state.mode === 'iced') {
+                text += `• Es Batu di Server: ${iceWeight}g\n`;
+            }
+            text += `\nLANGKAH TUANGAN:\n`;
+            state.steps.forEach(s => {
+                const statusTag = isSwitch ? ` | Switch: ${s.switchState}` : '';
+                if (s.pourAmount > 0) {
+                    text += `- [${s.timeLabel}] ${s.title}: +${s.pourAmount}g (Total ${s.cumulativeWeight}g)${statusTag}\n`;
+                } else {
+                    text += `- [${s.timeLabel}] ${s.title}${statusTag}\n`;
+                }
+            });
+
+            // Menggunakan textarea sementara + execCommand('copy') agar kompatibel di iframe
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('Resep berhasil disalin ke clipboard!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // =========================================================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            updatePresetHighlight();
+            calculateRecipe();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
